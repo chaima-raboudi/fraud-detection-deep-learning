@@ -83,7 +83,7 @@ Le critère principal d'évaluation est l'**AUC-PR** (aire sous la courbe préci
 **Courbes PR avec XGBoost :**
 ![PR-XGB](results/courbes_pr_xgboost.png)
 
----
+
 
 ## 🚀 Installation et lancement
 
