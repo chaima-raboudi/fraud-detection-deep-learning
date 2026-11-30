@@ -72,18 +72,24 @@ Le critère principal d'évaluation est l'**AUC-PR** (aire sous la courbe préci
 ## 🖼️ Figures clés
 
 **Répartition des classes :**
-![Répartition](results/repartition_classes.png)
+![Répartition des classes](results/repartition_classes.png)
+
+**Courbe d'apprentissage de l'autoencodeur :**
+![Courbe d'apprentissage Autoencoder](results/courbe_apprentissage_autoencoder.png)
+
+**Distribution des erreurs de reconstruction :**
+![Distribution des erreurs](results/distribution_erreurs.png)
 
 **Courbes précision-rappel :**
-![PR](results/courbes_pr.png)
+![Courbes PR](results/courbes_pr.png)
 
 **Effet du seuil :**
-![Seuil](results/effet_seuil.png)
+![Effet du seuil](results/effet_seuil.png)
 
 **Courbes PR avec XGBoost :**
-![PR-XGB](results/courbes_pr_xgboost.png)
+![Courbes PR XGBoost](results/courbes_pr_xgboost.png)
 
-
+---
 
 ## 🚀 Installation et lancement
 
