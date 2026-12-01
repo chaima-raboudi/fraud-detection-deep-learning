@@ -1,95 +1,60 @@
-# Détection de fraude par carte bancaire — Deep Learning
+# Détection de fraude par carte bancaire (MLP et autoencodeur)
 
-Détection de transactions frauduleuses sur un jeu de données fortement déséquilibré (0,17 % de fraudes) via plusieurs approches de Machine Learning et de Deep Learning : régression logistique (baseline), MLP avec pondération des classes, MLP avec SMOTE, autoencodeur, et XGBoost (bonus).
+Projet Deep Learning — MIT Nabeul, 2025–2026 · Réalisé par **Raboudi Chaima** · Encadré par **Dridi Amani**
 
----
+## Objectif
+Détecter les transactions frauduleuses (0,17 % des transactions) sans bloquer les clients honnêtes, en comparant l'apprentissage supervisé (MLP) et la détection d'anomalies (autoencodeur).
+Le critère principal est l'**AUC-PR** : l'accuracy est trompeuse ici (un modèle qui répond toujours « normal » atteint 99,83 % sans détecter aucune fraude).
 
-## 🎯 Objectif
+## Données
+[Credit Card Fraud Detection — ULB / Kaggle](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) : 284 807 transactions, dont 492 fraudes. Les variables `V1` à `V28` sont anonymisées par ACP ; seules `Time` et `Amount` sont lisibles.
+Le fichier `creditcard.csv` (~150 Mo) n'est **pas** dans ce dépôt : voir `data/README.md`.
 
-Comparer plusieurs approches de détection de fraude sur données fortement déséquilibrées, avec deux questions centrales :
-1. **Quel apport le Deep Learning peut-il offrir par rapport à un baseline simple ?**
-2. **Comment choisir un seuil de décision qui limite les fausses alertes tout en détectant un maximum de fraudes ?**
+## Méthode
+- Découpage stratifié : entraînement 64 %, validation 16 %, test 20 % ; `StandardScaler` ajusté sur l'entraînement uniquement.
+- Modèles : régression logistique (référence), MLP avec pondération des classes, MLP avec SMOTE (appliqué sur l'entraînement uniquement), autoencodeur entraîné sur les transactions normales, XGBoost (bonus).
+- Le seuil de décision est choisi sur la **validation** (meilleur rappel avec une précision d'au moins 80 %, sinon meilleur F1) puis appliqué au test. Le test ne sert jamais à choisir un modèle ni un seuil.
 
-Le critère principal d'évaluation est l'**AUC-PR** (aire sous la courbe précision-rappel), plus adaptée que l'accuracy dans un contexte déséquilibré.
+## Résultats (jeu de test, seuil choisi sur la validation)
 
----
+| Modèle | AUC-PR | Précision | Rappel | Fraudes détectées (sur 98) | Fausses alertes |
+|---|---|---|---|---|---|
+| Régression logistique | 0,712 | 0,777 | 0,816 | 80 | 23 |
+| **MLP (class_weight) — retenu** | **0,755** | 0,709 | **0,847** | **83** | 34 |
+| MLP (SMOTE) | 0,770 | 0,752 | 0,776 | 76 | 25 |
+| Autoencodeur | 0,419 | 0,383 | 0,551 | 54 | 87 |
+| XGBoost (bonus) | 0,714 | 0,762 | 0,816 | 80 | 25 |
 
-## 📊 Données
+Le MLP avec pondération est retenu car il a la meilleure AUC-PR sur la **validation** (0,745). Il détecte 83 fraudes sur 98 pour 34 fausses alertes (0,41 fausse alerte par fraude détectée). Avec seulement 98 fraudes dans le test, des écarts de un à trois cas entre modèles ne sont pas significatifs.
 
-- **Source** : [Credit Card Fraud Detection — Kaggle / ULB](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud)
-- **284 807 transactions** sur 2 jours, dont **492 fraudes** (0,17 %)
-- **31 colonnes** : `Time`, `V1`–`V28` (anonymisées par ACP), `Amount`, `Class` (cible)
-- Aucune valeur manquante, 1 081 doublons conservés (justifié dans le rapport)
+![Courbes précision-rappel des 5 modèles](results/courbes_pr_xgboost.png)
 
-⚠️ **Le fichier `creditcard.csv` (~150 Mo) n'est pas versionné.** Pour reproduire :
-1. Télécharger `creditcard.csv` sur [Kaggle](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) (compte Kaggle requis)
-2. Le placer dans `data/creditcard.csv`
-3. Dans le notebook, adapter le chemin : `df = pd.read_csv('data/creditcard.csv')`
+## Installation et lancement
 
----
+**Dans Google Colab (méthode utilisée dans le projet)**
+1. Télécharger `creditcard.csv` depuis Kaggle et le placer dans Google Drive : `MyDrive/Projet_Fraude_Bancaire/creditcard.csv`.
+2. Importer `notebooks/Detection_Fraude_Carte_Bancaire.ipynb` dans Colab.
+3. Menu *Exécution → Redémarrer la session et tout exécuter* (autoriser l'accès à Drive). Les graines aléatoires sont fixées (42) : les résultats sont reproductibles.
 
-## 🧠 Approches comparées
+**En local**
+```bash
+pip install -r requirements.txt
+jupyter notebook notebooks/Detection_Fraude_Carte_Bancaire.ipynb
+```
+Dans le notebook, supprimer la cellule `drive.mount(...)` et remplacer le chemin du fichier CSV par le chemin local (`data/creditcard.csv`).
 
-| Modèle | Type | Technique clé |
-|---|---|---|
-| Régression logistique | Supervisé (baseline) | `class_weight="balanced"` |
-| MLP (class_weight) | Supervisé (deep) | Dense 32 → Dropout → Dense 16 → Dense 1 |
-| MLP (SMOTE) | Supervisé (deep) | Suréchantillonnage `imbalanced-learn` |
-| Autoencodeur | Non supervisé | 30 → 14 → 7 → 14 → 30, entraîné sur normales uniquement |
-| XGBoost (bonus) | Supervisé (arbres) | `scale_pos_weight` + early stopping |
+## Structure du dépôt
+```
+├── data/        instructions de téléchargement (le CSV n'est pas poussé)
+├── notebooks/   notebook complet (exploration, modèles, comparaison, bonus)
+├── results/     figures et tableaux de résultats
+├── docs/        rapport (PDF)
+├── README.md
+└── requirements.txt
+```
 
-**Protocole** :
-- Split stratifié **train (64 %) / validation (16 %) / test (20 %)**
-- Normalisation (`StandardScaler`) ajustée **uniquement sur train**
-- SMOTE appliqué **uniquement sur train**
-- Seuil de décision choisi **sur validation** (précision ≥ 80 %, sinon F1 max)
-- Le **test** n'est utilisé qu'une seule fois, pour l'évaluation finale
-
----
-
-## 📈 Résultats (jeu de test, 98 fraudes sur 56 962 transactions)
-
-| Modèle | AUC-PR val | AUC-PR test | Précision | Rappel | TP | FN | FP |
-|---|---|---|---|---|---|---|---|
-| Régression logistique | 0,679 | 0,712 | 0,777 | 0,816 | 80 | 18 | 23 |
-| **MLP (class_weight)** ⭐ | **0,745** | 0,755 | 0,709 | **0,847** | **83** | 15 | 34 |
-| MLP (SMOTE) | 0,729 | **0,770** | 0,752 | 0,776 | 76 | 22 | 25 |
-| Autoencodeur | 0,276 | 0,419 | 0,383 | 0,551 | 54 | 44 | 87 |
-| XGBoost (bonus) | 0,729 | 0,714 | 0,762 | 0,816 | 80 | 18 | 25 |
-
-**Modèle retenu** : MLP avec pondération des classes (meilleure AUC-PR de validation).
-- Détecte **83 fraudes sur 98** (rappel 84,7 %)
-- Génère **34 fausses alertes** (précision 70,9 %)
-- Soit **0,41 fausse alerte par fraude détectée**
-- **Gain vs baseline** : +6,6 pts AUC-PR en validation, +4,3 pts en test
-
-### Questions du cahier des charges — réponses
-- **Accuracy d'un modèle qui prédit « jamais de fraude »** : **99,83 %** (mais 0 fraude détectée — l'accuracy est trompeuse)
-- **Combien de fausses alertes pour détecter une fraude de plus ?** : en comparant la LR (80 TP, 23 FP) au MLP (83 TP, 34 FP), **11/3 ≈ 3,67 fausses alertes supplémentaires par fraude détectée en plus**
-
----
-
-## 🖼️ Figures clés
-
-**Répartition des classes :**
-![Répartition des classes](results/repartition_classes.png)
-
-**Courbe d'apprentissage de l'autoencodeur :**
-![Courbe d'apprentissage Autoencoder](results/courbe_apprentissage_autoencoder.png)
-
-**Distribution des erreurs de reconstruction :**
-![Distribution des erreurs](results/distribution_erreurs.png)
-
-**Courbes précision-rappel :**
-![Courbes PR](results/courbes_pr.png)
-
-**Effet du seuil :**
-![Effet du seuil](results/effet_seuil.png)
-
-**Courbes PR avec XGBoost :**
-![Courbes PR XGBoost](results/courbes_pr_xgboost.png)
-
----
+## Limites
+Variables anonymisées, deux jours de transactions seulement, 1 081 doublons conservés (dont 19 fraudes), faible nombre de fraudes dans la validation (79) et le test (98), XGBoost non optimisé.
 
 ## 🚀 Installation et lancement
 
