@@ -1,9 +1,5 @@
-data/*.csv
-*.csv
-__pycache__/
-*.py[cod]
+data/creditcard.csv
 .ipynb_checkpoints/
+__pycache__/
+*.pyc
 .DS_Store
-*.h5
-*.keras
-saved_models/
